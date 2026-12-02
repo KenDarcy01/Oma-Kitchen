@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { signOut, useEditor, usingSupabase } from "@/lib/data";
+import { useEditor, usingSupabase } from "@/lib/data";
 
 export function TopBar() {
   const { session, isEditor } = useEditor();
@@ -9,15 +9,23 @@ export function TopBar() {
     <header className="topbar">
       <div className="wrap">
         <Link href="/" className="brand">Oma&apos;s Cookbook</Link>
-        <nav className="nav">
+        <nav className="nav" aria-label="Main">
           {usingSupabase && (!session || isEditor) && <Link href="/add/" className="btn small">+ Add a recipe</Link>}
-          {session && (
-            <button type="button" className="btn alt small" onClick={() => signOut()}>
-              Sign out
-            </button>
-          )}
+          {session && <Link href="/account/" className="btn alt small">Account</Link>}
         </nav>
       </div>
     </header>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="footer">
+      <div className="wrap">
+        <Link href="/">All recipes</Link>
+        <Link href="/account/">Account</Link>
+        <Link href="/privacy/">Privacy</Link>
+      </div>
+    </footer>
   );
 }

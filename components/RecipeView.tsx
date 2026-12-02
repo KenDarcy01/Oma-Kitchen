@@ -6,13 +6,15 @@ import { useEffect, useState } from "react";
 import { Ingredients } from "@/components/Ingredients";
 import { AiPicture } from "@/components/AiPicture";
 import { RecipeImage } from "@/components/RecipeImage";
-import { getRecipe, makePicture, photoUrl, setRecipePhoto, useEditor } from "@/lib/data";
+import { friendlyError, getRecipe, makePicture, photoUrl, savedRecipe, setRecipePhoto, useEditor } from "@/lib/data";
 import { formatMinutes, type Recipe } from "@/lib/recipe";
 
 export function RecipeView() {
   const slug = useSearchParams().get("slug") ?? "";
   const { isEditor } = useEditor();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // "New picture": make a picture of the dish, and only swap it in when Oma says so.
   const [picOpen, setPicOpen] = useState(false);
@@ -50,13 +52,36 @@ export function RecipeView() {
   }
 
   useEffect(() => {
-    getRecipe(slug).then(setRecipe, () => setRecipe(null));
-  }, [slug]);
+    let alive = true;
+    setLoadError(null);
+    getRecipe(slug).then(
+      (r) => alive && setRecipe(r),
+      (e) => {
+        if (!alive) return;
+        setLoadError(friendlyError(e));
+        // With no signal, show the copy saved on this device last time, if there is one.
+        setRecipe((current) => current ?? savedRecipe(slug) ?? undefined);
+      },
+    );
+    return () => { alive = false; };
+  }, [slug, attempt]);
   useEffect(() => {
     if (recipe) document.title = `${recipe.title} · Oma's Cookbook`;
   }, [recipe]);
 
-  if (recipe === undefined) return <p className="wrap muted" style={{ padding: "60px 20px" }}>Finding the recipe…</p>;
+  const retry = (
+    <button type="button" className="btn alt small" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+  );
+  if (recipe === undefined && loadError) {
+    return (
+      <div className="wrap empty">
+        <p className="hand" style={{ fontSize: 30 }}>Couldn&apos;t open the recipe.</p>
+        <div className="error notice" role="alert"><span>{loadError}</span>{retry}</div>
+        <Link href="/" className="btn alt">Back to all recipes</Link>
+      </div>
+    );
+  }
+  if (recipe === undefined) return <p className="wrap muted" role="status" style={{ padding: "60px 20px" }}>Finding the recipe…</p>;
   if (recipe === null) {
     return (
       <div className="wrap empty">
@@ -69,6 +94,11 @@ export function RecipeView() {
 
   return (
     <article>
+      {loadError && (
+        <div className="wrap" style={{ paddingTop: 12 }}>
+          <div className="error notice" role="alert"><span>{loadError} Showing the copy saved on this device.</span>{retry}</div>
+        </div>
+      )}
       <div className="r-hero">
         <RecipeImage recipe={recipe} priority />
       </div>
@@ -82,6 +112,9 @@ export function RecipeView() {
             </div>
             {isEditor && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Link href={`/recipe/edit/?slug=${encodeURIComponent(recipe.slug)}`} className="btn alt small">
+                  ✎ Edit recipe
+                </Link>
                 <button type="button" className="btn alt small" disabled={picBusy} onClick={() => paint(recipe)}>
                   ✦ New picture
                 </button>

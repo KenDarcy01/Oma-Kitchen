@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RecipeImage } from "@/components/RecipeImage";
-import { listRecipes } from "@/lib/data";
+import { friendlyError, listRecipes, savedRecipes } from "@/lib/data";
 import { CATEGORIES, formatMinutes, type Recipe } from "@/lib/recipe";
 
 export const recipeHref = (slug: string) => `/recipe/?slug=${encodeURIComponent(slug)}`;
@@ -14,11 +14,24 @@ export function Home() {
   const category = CATEGORIES.find((x) => x === c);
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let alive = true;
     setRecipes(null);
-    listRecipes(category).then(setRecipes, (e) => setError((e as Error).message));
-  }, [category]);
+    setError(null);
+    listRecipes(category).then(
+      (r) => alive && setRecipes(r),
+      (e) => {
+        if (!alive) return;
+        setError(friendlyError(e));
+        // Show what this device saw last time, so the recipes can still be read with no signal.
+        const saved = savedRecipes(category);
+        if (saved?.length) setRecipes(saved);
+      },
+    );
+    return () => { alive = false; };
+  }, [category, attempt]);
 
   const featured = recipes && !category ? (recipes.find((r) => r.photo_path) ?? recipes[0]) : undefined;
   const rest = (recipes ?? []).filter((r) => r !== featured);
@@ -59,9 +72,14 @@ export function Home() {
         ))}
       </nav>
 
-      {error && <div className="error" role="alert">Couldn&apos;t load the recipes: {error}</div>}
-      {!recipes && !error && <p className="muted" style={{ padding: "40px 0" }}>Opening the recipe box…</p>}
-      {recipes && recipes.length === 0 && (
+      {error && (
+        <div className="error notice" role="alert">
+          <span>{error}{recipes ? " Showing the recipes saved on this device." : ""}</span>
+          <button type="button" className="btn alt small" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      )}
+      {!recipes && !error && <p className="muted" role="status" style={{ padding: "40px 0" }}>Opening the recipe box…</p>}
+      {recipes && recipes.length === 0 && !error && (
         <div className="empty">
           <p className="hand" style={{ fontSize: 30 }}>Nothing here yet.</p>
           <Link href="/add/" className="btn">Add a recipe</Link>

@@ -160,6 +160,13 @@ Deno.serve(async (req) => {
   const { data: isEditor } = await supabase.rpc("oma_is_editor");
   if (!isEditor) return json({ error: "This account isn't on the family list yet. Ask Ken to add you." }, 403);
 
+  // Daily caps keep Claude and Gemini costs in check (public.oma_take_ai_quota records the call).
+  const { data: allowed, error: quotaError } = await supabase.rpc("oma_take_ai_quota", { p_kind: "picture" });
+  if (quotaError) console.error("quota", quotaError);
+  if (allowed === false) {
+    return json({ error: "That's a lot of pictures for one day! The helper has a rest now and is back tomorrow." }, 429);
+  }
+
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "That request didn't look right." }, 400);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "The recipe helper isn't set up yet (missing Claude API key)." }, 500);

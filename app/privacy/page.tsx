@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = { title: "Privacy policy" };
+
+// Plain-English privacy policy for the website and the phone apps. Keep it in step with what the app does.
+export default function Page() {
+  return (
+    <div className="wrap prose">
+      <h1>Privacy policy</h1>
+      <p className="muted">Last updated 2 December 2026</p>
+
+      <p>
+        Oma&apos;s Cookbook is a private family cookbook. It&apos;s run by Oma&apos;s family, not a company. There are no adverts,
+        no tracking and no analytics, and nothing is sold or shared for marketing.
+      </p>
+
+      <h2>What we keep</h2>
+      <ul>
+        <li>
+          <b>Your sign-in.</b> If you add recipes, we keep your email address and a scrambled (hashed) copy of your password, so you can
+          sign in. Sign-ins are only made by the family; there&apos;s no public sign-up.
+        </li>
+        <li>
+          <b>Recipes and photos.</b> The recipes, photos of recipe cards, photos of dishes and the pictures made for them. Recipes are
+          shared with anyone who has the cookbook&apos;s link, so please don&apos;t put private details in them.
+        </li>
+        <li>
+          <b>A count of helper requests.</b> When you use the recipe helper or the picture maker we note who asked and when, to keep a
+          daily limit on costs. These notes are deleted after 30 days.
+        </li>
+        <li>
+          <b>On your own device.</b> The app keeps recipes you&apos;ve opened, and any recipe you&apos;re part-way through adding, so they
+          work without a signal and aren&apos;t lost. They stay on your phone or computer.
+        </li>
+      </ul>
+
+      <h2>Who helps us run it</h2>
+      <ul>
+        <li>
+          <b>Supabase</b> stores the sign-ins, recipes and photos, and runs the recipe helper and picture maker.
+        </li>
+        <li>
+          <b>Anthropic (Claude)</b> tidies up recipes. When you tap &ldquo;Tidy it up&rdquo;, what you typed or said and any photos of the
+          recipe card are sent to Claude. Claude also reads a recipe to describe the finished dish for the picture maker.
+        </li>
+        <li>
+          <b>Google (Gemini)</b> paints the picture of the finished dish from that description. Only the description is sent to Google, not
+          your photos. Google adds an invisible SynthID watermark to these pictures.
+        </li>
+        <li>
+          <b>GitHub Pages</b> hosts the website.
+        </li>
+        <li>
+          <b>IMG.LY</b>: the photo studio downloads its background-removal tool from IMG.LY the first time it&apos;s used. Your photo is
+          processed on your device and isn&apos;t sent to IMG.LY.
+        </li>
+        <li>
+          <b>Speaking a recipe</b> uses your browser&apos;s or phone&apos;s own dictation, which may send the audio to Apple or Google to turn
+          it into text, under their privacy terms.
+        </li>
+      </ul>
+      <p>
+        These services handle the data only to provide their service to us, under their own terms for business customers. We don&apos;t use
+        your data to train AI models.
+      </p>
+
+      <h2>Deleting your data</h2>
+      <p>
+        You can delete your account any time in the app under <Link href="/account/">Your account</Link> → Delete account. That removes your
+        sign-in and your helper-request notes. Recipes belong to the family cookbook and stay unless they&apos;re deleted; deleting a recipe from
+        its Edit page also deletes its photos. If your sign-in is also used by another of the family&apos;s
+        apps, deleting your cookbook account removes your cookbook access and leaves that app alone.
+      </p>
+
+      <h2>Children</h2>
+      <p>The cookbook isn&apos;t aimed at children, and only adults in the family are given sign-ins to add recipes.</p>
+
+      <h2>Questions</h2>
+      <p>Ask Ken, who looks after the cookbook for the family, to see, correct or delete anything about you.</p>
+    </div>
+  );
+}

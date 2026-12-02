@@ -3,7 +3,7 @@ import "@fontsource/young-serif/400.css";
 import "@fontsource-variable/figtree/index.css";
 import "@fontsource/caveat/500.css";
 import "@fontsource/caveat/700.css";
-import { TopBar } from "@/components/TopBar";
+import { Footer, TopBar } from "@/components/TopBar";
 import "./globals.css";
 
 // Fonts are bundled from npm (@fontsource) so builds never depend on reaching Google Fonts.
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "Oma's family recipes: the bakes, the puddings and the Sunday dinners.",
 };
 
-export const viewport: Viewport = { themeColor: "#fffaf2", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#fffaf2", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <TopBar />
         <main>{children}</main>
+        <Footer />
       </body>
     </html>
   );
