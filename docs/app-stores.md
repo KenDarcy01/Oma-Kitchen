@@ -1,0 +1,105 @@
+# Oma's Cookbook in the App Store and Google Play
+
+The phone apps are the same cookbook as https://omascookbook.app/recipes/, wrapped with
+[Capacitor](https://capacitorjs.com) and bundled inside the app so it opens instantly and reads offline.
+
+| | |
+|---|---|
+| App name | Oma's Cookbook |
+| Bundle ID / application ID | `app.omascookbook` |
+| Version | 1.0 (build number = GitHub Actions run number) |
+| iOS minimum | iOS 16 |
+| Android minimum | Android 8 (API 26) |
+| Icon and splash | `assets/` (generated into `ios/` and `android/` with `@capacitor/assets`) |
+
+## How it builds
+
+- `npm run build:native` builds the static cookbook into `out/` for the app (no landing page; it opens on the recipe list).
+- `npx cap sync` copies it into the iOS and Android projects.
+- The **Phone apps** workflow (`.github/workflows/apps.yml`) builds both apps on every pull request and on `main`.
+  Nothing is signed or uploaded yet. The Android debug APK can be downloaded from the workflow run and installed on a phone for testing.
+
+To work on the apps on a Mac: `npm ci && npm run cap:ios && npx cap open ios` (Node 24 or newer).
+
+## Still to do before the stores (later, with Ken's personal accounts)
+
+### Apple (TestFlight, then App Store)
+1. In the personal Apple Developer account, register the bundle ID `app.omascookbook`
+   (Certificates, Identifiers & Profiles → Identifiers).
+2. In App Store Connect, create a new app: name "Oma's Cookbook", primary language English (U.K.) or (U.S.), bundle ID `app.omascookbook`, SKU `omascookbook`.
+3. In App Store Connect → Users and Access → Integrations → App Store Connect API, create a **Team key** with the **Admin** role
+   (Admin is needed so Xcode can create the distribution certificate itself). Download the `.p8` file (it can only be downloaded once).
+4. Add these GitHub repository secrets (Settings → Secrets and variables → Actions):
+   - `APPLE_TEAM_ID`: the 10-character Team ID (Membership details page)
+   - `APP_STORE_CONNECT_KEY_ID`: the key's ID
+   - `APP_STORE_CONNECT_ISSUER_ID`: the Issuer ID shown above the keys list
+   - `APP_STORE_CONNECT_KEY_P8`: the whole text of the `.p8` file
+
+With those, a TestFlight upload job can sign with Xcode's cloud-managed certificates (no certificate files, no fastlane match repo).
+
+### Google (internal testing, then production)
+1. In the Play Console, create the app "Oma's Cookbook" (app, free or paid, declarations).
+2. Create an upload key once and add it as secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+3. Upload the first signed `.aab` to the internal testing track by hand (Google requires the first one in the console).
+4. For automatic uploads after that: a Google Cloud service account with access to the app in Play Console → Users and permissions, saved as the secret `PLAY_SERVICE_ACCOUNT_JSON`.
+
+### Supabase
+- Password reset emails from the app link to https://omascookbook.app/reset/, so `https://omascookbook.app/**` must be in Supabase Auth → URL Configuration → Redirect URLs.
+
+## Store listing (draft)
+
+**Name:** Oma's Cookbook
+**Subtitle (iOS, 30 characters):** Family recipes, from Oma's book
+**Short description (Play, 80 characters):** Oma's family recipes: the bakes, the puddings and the Sunday dinners.
+
+**Description:**
+
+> Oma's Cookbook brings a much-loved family recipe book to your phone.
+>
+> For years Oma has kept her favourite recipes in a handwritten book: the cakes and tarts, the puddings, the breads, the soups and the Sunday dinners that the family grew up on. Now every one of them is here, written out clearly with ingredients and method, and photographed so you know what you're aiming for.
+>
+> • Browse by Baking, Puddings, Breads, Sunday dinner and Soups & starters
+> • Large, easy-to-read text with step-by-step methods
+> • Recipes you've opened stay on your phone, so they're there in the kitchen even without a signal
+> • No account needed to read the recipes, and no ads
+>
+> New recipes are added by the family as Oma's pages are copied out, so the book keeps growing.
+
+**Keywords (iOS, 100 characters):** recipes,family,cookbook,baking,desserts,puddings,Irish,traditional,home cooking,cakes,bread,dinner
+**Category:** Food & Drink (secondary: Lifestyle)
+**Age rating:** 4+ / Everyone (no objectionable content, no user-to-user chat, no purchases inside the app)
+**Price:** planned 0.99 (USD tier) once it goes to production; TestFlight and internal testing are free.
+**Support URL:** https://omascookbook.app (help@omascookbook.app)
+**Privacy policy URL:** https://omascookbook.app/privacy/ (contact privacy@omascookbook.app)
+**Copyright:** © 2026 Oma's Cookbook (or your own name as the developer)
+
+**Review notes for Apple:** "Anyone can browse and read the recipes without signing in. Signing in is only for family members who add and edit recipes; it is not needed to use the app. A demo editor account can be provided on request." (If Apple asks to see editing, create a test editor account and give its sign-in here.)
+
+**Screenshots needed:** iPhone 6.9" (1320 × 2868) and iPad 13" (2064 × 2752) if iPad stays enabled; Play phone screenshots (at least 2). Take them of the recipe list, a recipe page, a category and the photo of a finished dish.
+
+## Privacy answers (draft)
+
+What the app does with data, which these answers are based on:
+- Readers (no account): nothing is collected. Recipes are fetched from the database; recently opened recipes are cached on the phone only.
+- Editors (family members on the allow-list): an email address and password to sign in (Supabase Auth). Recipes and photos they add are stored in Supabase.
+  Recipe text and photos they choose to tidy are sent to Anthropic (Claude) and Google (Gemini) to tidy the text and paint dish pictures; neither is used for advertising.
+- No analytics, no ads, no tracking, no third-party SDKs for marketing. Accounts can be deleted inside the app (Account → Delete my account).
+
+### Apple App Privacy ("nutrition label")
+- **Do you or your third-party partners collect data from this app?** Yes (editors only).
+- **Contact Info → Email Address:** collected, linked to the user, used for **App Functionality** only. Not used for tracking.
+- **User Content → Photos or Videos:** collected, linked to the user, App Functionality only.
+- **User Content → Other User Content (recipes):** collected, linked to the user, App Functionality only.
+- Everything else (location, identifiers, usage data, diagnostics, purchases, health, contacts, browsing history): **not collected**.
+- **Tracking:** No.
+- **Export compliance:** uses only standard HTTPS encryption, so `ITSAppUsesNonExemptEncryption` is set to NO in `Info.plist` (no yearly self-classification report needed).
+
+### Google Play Data safety
+- **Does your app collect or share any of the required user data types?** Yes.
+- **Is all of the user data collected by your app encrypted in transit?** Yes.
+- **Do you provide a way for users to request that their data is deleted?** Yes (in the app, and by email to privacy@omascookbook.app).
+- **Personal info → Email address:** collected, not shared, required for editors only (optional for the app), purpose: Account management, App functionality.
+- **Photos and videos → Photos:** collected, not shared, optional, purpose: App functionality.
+- **App activity → Other user-generated content (recipes):** collected, not shared, optional, purpose: App functionality.
+- Processing by Anthropic and Google on our behalf counts as a service provider, not "sharing", under Play's definitions.
+- **Ads:** the app contains no ads. **Target audience:** 18+ editors, readers of all ages (not designed for children). **Content rating questionnaire:** Reference/Food, no violence, no user interaction, no purchases.

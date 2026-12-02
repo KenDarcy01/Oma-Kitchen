@@ -1,0 +1,75 @@
+name: Phone apps
+
+# Proves the iPhone/iPad and Android apps still build. Nothing is signed or uploaded to the
+# App Store or Google Play yet: that comes later, once Ken's personal developer accounts are
+# set up (see docs/app-stores.md). The Android debug APK is kept as a download for testing.
+on:
+  pull_request:
+    paths-ignore: ["landing/**", "supabase/**", "docs/**", "**.md"]
+  push:
+    branches: [main]
+    paths-ignore: ["landing/**", "supabase/**", "docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS build (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync ios
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build the app (no signing)
+        run: |
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tail -n 40
+          test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          test -f "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/public/recipes/index.html"
+
+  android:
+    name: Android build (unsigned)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - name: Build debug APK and release bundle (unsigned)
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug bundleRelease -PversionCode=${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omas-cookbook-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14

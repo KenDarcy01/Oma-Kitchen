@@ -51,3 +51,8 @@ Without the Supabase variables the site shows three example recipes read-only, h
 
 - Background removal downloads its model (a few tens of MB) from `staticimgly.com` the first time it runs on a device, then caches it.
 - `@imgly/background-removal` is AGPL-3.0 licensed. That's fine for a family app whose source is on GitHub; if this ever becomes a closed commercial product, swap it for a paid API such as remove.bg.
+
+## Phone apps
+
+The iPhone/iPad and Android apps wrap the same cookbook with Capacitor (`ios/`, `android/`, `capacitor.config.ts`).
+See [docs/app-stores.md](docs/app-stores.md) for how they build, the store listing and privacy answers, and what's left before TestFlight and Google Play.
