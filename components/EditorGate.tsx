@@ -20,7 +20,7 @@ export function EditorGate({ children }: { children: React.ReactNode }) {
           You&apos;re signed in as {session.user.email}, but this account isn&apos;t on the family list yet. Ask Ken to add you.
         </p>
         <div style={{ display: "flex", gap: 8 }}>
-          <Link href="/" className="btn alt">Back to the recipes</Link>
+          <Link href="/recipes/" className="btn alt">Back to the recipes</Link>
           <button type="button" className="btn alt" onClick={() => signOut()}>Sign out</button>
         </div>
       </div>

@@ -77,7 +77,7 @@ export function RecipeView() {
       <div className="wrap empty">
         <p className="hand" style={{ fontSize: 30 }}>Couldn&apos;t open the recipe.</p>
         <div className="error notice" role="alert"><span>{loadError}</span>{retry}</div>
-        <Link href="/" className="btn alt">Back to all recipes</Link>
+        <Link href="/recipes/" className="btn alt">Back to all recipes</Link>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export function RecipeView() {
     return (
       <div className="wrap empty">
         <p className="hand" style={{ fontSize: 30 }}>That recipe isn&apos;t in the box.</p>
-        <Link href="/" className="btn">See all recipes</Link>
+        <Link href="/recipes/" className="btn">See all recipes</Link>
       </div>
     );
   }

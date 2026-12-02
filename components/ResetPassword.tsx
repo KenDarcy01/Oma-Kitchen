@@ -19,7 +19,7 @@ export function ResetPassword() {
       <div className="panel" style={{ maxWidth: 460, margin: "60px auto" }} role="status">
         <h1 style={{ fontSize: 30 }}>All set</h1>
         <p style={{ margin: 0 }}>Your new password is saved and you&apos;re signed in.</p>
-        <Link href="/" className="btn">Go to the recipes</Link>
+        <Link href="/recipes/" className="btn">Go to the recipes</Link>
       </div>
     );
   }

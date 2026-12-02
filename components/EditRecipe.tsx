@@ -34,7 +34,7 @@ export function EditRecipe() {
       <div className="empty">
         <p className="hand" style={{ fontSize: 30 }}>{error ? "Couldn't open the recipe." : "That recipe isn't in the box."}</p>
         {error && <div className="error" role="alert">{error}</div>}
-        <Link href="/" className="btn">See all recipes</Link>
+        <Link href="/recipes/" className="btn">See all recipes</Link>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export function EditRecipe() {
     setError(null);
     try {
       await deleteRecipe(slug);
-      router.push("/");
+      router.push("/recipes/");
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);

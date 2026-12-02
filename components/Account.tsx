@@ -25,7 +25,7 @@ export function Account() {
             : "Your cookbook access has been removed and you're signed out. Your sign-in is also used by another of the family's apps, so it was kept for that app. Ask Ken if you'd like it removed everywhere."}
         </p>
         <p className="muted" style={{ margin: 0 }}>The family&apos;s recipes stay in the cookbook for everyone to read.</p>
-        <Link href="/" className="btn">Back to the recipes</Link>
+        <Link href="/recipes/" className="btn">Back to the recipes</Link>
       </div>
     );
   }
