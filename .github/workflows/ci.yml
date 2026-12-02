@@ -18,3 +18,9 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://fpgrghfzlpfxoshlamjo.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NPOaC0P4Yx5KfJ2f7NHKtQ_oK317wRY
+      - name: Add the landing page and its dish photos
+        run: |
+          cp -r landing/. out/ && rm out/fetch-dishes.sh
+          sudo apt-get install -y -qq webp jq >/dev/null
+          landing/fetch-dishes.sh out
+          test -f out/index.html && test -f out/recipes/index.html && ls out/img/dishes | head

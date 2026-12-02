@@ -64,9 +64,9 @@ export function Home() {
       )}
 
       <nav className="cats" aria-label="Categories">
-        <Link href="/" className={`pill${!category ? " on" : ""}`}>All</Link>
+        <Link href="/recipes/" className={`pill${!category ? " on" : ""}`}>All</Link>
         {CATEGORIES.map((cat) => (
-          <Link key={cat} href={`/?c=${encodeURIComponent(cat)}`} className={`pill${category === cat ? " on" : ""}`}>
+          <Link key={cat} href={`/recipes/?c=${encodeURIComponent(cat)}`} className={`pill${category === cat ? " on" : ""}`}>
             {cat}
           </Link>
         ))}

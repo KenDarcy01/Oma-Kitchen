@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Oma's Cookbook",
     short_name: "Oma's Cookbook",
     description: "Oma's family recipes: the bakes, the puddings and the Sunday dinners.",
-    start_url: "/",
+    start_url: "/recipes/",
     display: "standalone",
     background_color: "#fffaf2",
     theme_color: "#7a2e5a",

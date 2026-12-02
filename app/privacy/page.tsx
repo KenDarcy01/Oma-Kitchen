@@ -77,7 +77,10 @@ export default function Page() {
       <p>The cookbook isn&apos;t aimed at children, and only adults in the family are given sign-ins to add recipes.</p>
 
       <h2>Questions</h2>
-      <p>Ask Ken, who looks after the cookbook for the family, to see, correct or delete anything about you.</p>
+      <p>
+        Email <a href="mailto:privacy@omascookbook.app">privacy@omascookbook.app</a> to see, correct, download or delete anything about
+        you. Ken looks after the cookbook for the family and will reply within 30 days.
+      </p>
     </div>
   );
 }
