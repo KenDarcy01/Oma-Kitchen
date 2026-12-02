@@ -175,3 +175,38 @@ export async function tidyRecipe(text: string, cards: Blob[]): Promise<{ draft: 
   const out = data as { draft: RecipeDraft; dish_photo?: DishPhoto | null };
   return { draft: out.draft, dishPhoto: out.dish_photo ?? null };
 }
+
+/** What the picture maker needs to know about a recipe. */
+export type PictureRecipe = Pick<RecipeDraft, "title" | "subtitle" | "category" | "season" | "ingredients" | "steps" | "tip">;
+
+/**
+ * Ask for a photo of the finished dish (oma-picture Edge Function: Claude writes the brief, Gemini paints it).
+ * The picture is already saved in the photo folder; the returned path can be used as a recipe's photo_path.
+ * `wish` is Oma's optional note on how it should look, e.g. "on the blue willow plate".
+ */
+export async function makePicture(recipe: PictureRecipe, wish?: string): Promise<string> {
+  const body = {
+    title: recipe.title.trim() || "Oma's dish",
+    subtitle: recipe.subtitle,
+    category: recipe.category,
+    season: recipe.season,
+    ingredients: recipe.ingredients
+      .filter((i) => i.name.trim())
+      .map((i) => [formatAmountPlain(i.amount, i.unit), i.name, i.note ? `(${i.note})` : ""].filter(Boolean).join(" ")),
+    steps: recipe.steps.filter((s) => s.trim()),
+    tip: recipe.tip,
+    wish: wish?.trim() || null,
+  };
+  const { data, error } = await supabase().functions.invoke("oma-picture", { body });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const res = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
+    throw new Error(res?.error ?? "The picture maker had a hiccup. Please try again.");
+  }
+  return (data as { path: string }).path;
+}
+
+function formatAmountPlain(amount: number | null, unit: string): string {
+  if (amount == null) return "";
+  return `${amount}${unit ? (/^(g|kg|ml|l)$/.test(unit.trim()) ? "" : " ") + unit.trim() : ""}`;
+}
