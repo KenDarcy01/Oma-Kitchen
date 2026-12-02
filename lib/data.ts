@@ -35,19 +35,73 @@ export function photoUrl(p: string | null): string | null {
 }
 
 // ---------- reading ----------
+/**
+ * Turn a network or database error into something Oma can act on.
+ * A dropped connection shows up as a TypeError ("Failed to fetch", "Load failed", "NetworkError…").
+ */
+export function friendlyError(e: unknown, what = "the cookbook"): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (typeof navigator !== "undefined" && !navigator.onLine) return `You're offline. Check the Wi-Fi or mobile data, then try again.`;
+  if (/failed to fetch|failed to send a request|load failed|networkerror|network request failed|timed out|aborted/i.test(msg)) {
+    return `Couldn't reach ${what}. The internet may be slow. Please try again.`;
+  }
+  return msg || "Something went wrong. Please try again.";
+}
+
+/** Reject if a request takes longer than `ms`, so a bad connection doesn't spin forever. */
+function withTimeout<T>(p: PromiseLike<T>, ms = 20000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("The request timed out")), ms);
+    Promise.resolve(p).then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
+
+// Recipes Oma has already opened are kept on the device, so she can still read them with no signal.
+const CACHE = "oma-cookbook:v1:";
+function remember(key: string, value: unknown) {
+  try { localStorage.setItem(CACHE + key, JSON.stringify(value)); } catch { /* storage full or blocked: fine */ }
+}
+function recall<T>(key: string): T | null {
+  try {
+    const v = localStorage.getItem(CACHE + key);
+    return v ? (JSON.parse(v) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function forget(key: string) {
+  try { localStorage.removeItem(CACHE + key); } catch { /* ignore */ }
+}
+
+/** The recipe list saved on this device last time it loaded (null if never). */
+export function savedRecipes(category?: string): Recipe[] | null {
+  const all = recall<Recipe[]>("list");
+  return all ? all.filter((r) => !category || r.category === category) : null;
+}
+/** A recipe saved on this device last time it was opened (null if never). */
+export function savedRecipe(slug: string): Recipe | null {
+  return recall<Recipe>(`recipe:${slug}`) ?? savedRecipes()?.find((r) => r.slug === slug) ?? null;
+}
+
 export async function listRecipes(category?: string): Promise<Recipe[]> {
   if (!usingSupabase) return SAMPLE_RECIPES.filter((r) => !category || r.category === category);
   let q = supabase().from(TABLE).select("*").order("created_at", { ascending: false });
   if (category) q = q.eq("category", category);
-  const { data, error } = await q;
+  const { data, error } = await withTimeout(q);
   if (error) throw new Error(error.message);
+  if (!category) remember("list", data);
   return data as Recipe[];
 }
 
 export async function getRecipe(slug: string): Promise<Recipe | null> {
   if (!usingSupabase) return SAMPLE_RECIPES.find((r) => r.slug === slug) ?? null;
-  const { data, error } = await supabase().from(TABLE).select("*").eq("slug", slug).maybeSingle();
+  const { data, error } = await withTimeout(supabase().from(TABLE).select("*").eq("slug", slug).maybeSingle());
   if (error) throw new Error(error.message);
+  if (data) remember(`recipe:${slug}`, data);
+  else forget(`recipe:${slug}`);
   return (data as Recipe) ?? null;
 }
 
@@ -82,11 +136,46 @@ export function useEditor(): Editor {
 
 export async function signIn(email: string, password: string): Promise<void> {
   const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
-  if (error) throw new Error(error.message === "Invalid login credentials" ? "That email and password don't match. Try again?" : error.message);
+  if (error) {
+    if (error.message === "Invalid login credentials") throw new Error("That email and password don't match. Try again, or tap “Forgot your password?”.");
+    throw new Error(friendlyError(error));
+  }
 }
 
 export async function signOut(): Promise<void> {
   await supabase().auth.signOut();
+}
+
+/** Email a link for choosing a new password. The link opens /reset/ on this site. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const redirectTo = `${window.location.origin}${BASE_PATH}/reset/`;
+  const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), { redirectTo });
+  if (error) throw new Error(/rate limit/i.test(error.message) ? "An email was sent very recently. Please wait a few minutes and check your inbox." : friendlyError(error));
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await supabase().auth.updateUser({ password });
+  if (error) {
+    if (/should be different/i.test(error.message)) throw new Error("That's the same as the old password. Choose a new one.");
+    if (/at least|weak|short/i.test(error.message)) throw new Error("That password is too short or too easy to guess. Try a longer one.");
+    throw new Error(friendlyError(error));
+  }
+}
+
+/**
+ * Delete the signed-in person's cookbook account (oma-delete-account Edge Function).
+ * "account": the sign-in is gone. "cookbook_access": the sign-in is also used by another family app, so only
+ * cookbook access was removed.
+ */
+export async function deleteAccount(): Promise<"account" | "cookbook_access"> {
+  const { data, error } = await supabase().functions.invoke("oma-delete-account", { body: {} });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const body = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
+    throw new Error(body?.error ?? friendlyError(error));
+  }
+  await supabase().auth.signOut().catch(() => undefined);
+  return (data as { deleted: "account" | "cookbook_access" }).deleted;
 }
 
 // ---------- writing (editors only; RLS enforces it) ----------
@@ -103,7 +192,7 @@ export async function createRecipe(
 ): Promise<string> {
   const slug = await uniqueSlug(draft.title);
   const { error } = await supabase().from(TABLE).insert({ ...draft, ...extra, slug });
-  if (error) throw new Error(error.code === "42501" ? "This account isn't allowed to add recipes yet." : error.message);
+  if (error) throw new Error(error.code === "42501" ? "This account isn't allowed to add recipes yet." : friendlyError(error));
   return slug;
 }
 
@@ -111,13 +200,33 @@ export async function uploadImage(folder: string, blob: Blob): Promise<string> {
   const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
   const name = `${folder}/${Date.now()}.${ext}`;
   const { error } = await supabase().storage.from(BUCKET).upload(name, blob, { contentType: blob.type, upsert: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error, "the photo store"));
   return name;
+}
+
+export async function updateRecipe(slug: string, patch: Partial<Omit<Recipe, "id" | "slug" | "created_at">>): Promise<void> {
+  const { data, error } = await supabase().from(TABLE).update(patch).eq("slug", slug).select("slug");
+  if (error) throw new Error(error.code === "42501" ? "This account isn't allowed to change recipes." : friendlyError(error));
+  if (!data?.length) throw new Error("That recipe couldn't be saved. It may have been deleted.");
+  forget(`recipe:${slug}`);
+}
+
+/** Delete a recipe and its photos (the dish photo and the card). */
+export async function deleteRecipe(slug: string): Promise<void> {
+  const { data, error } = await supabase().from(TABLE).delete().eq("slug", slug).select("photo_path, card_image_path");
+  if (error) throw new Error(friendlyError(error));
+  if (!data?.length) throw new Error("That recipe couldn't be deleted. This account may not be allowed to.");
+  const paths = data.flatMap((r) => [r.photo_path, r.card_image_path]).filter((p): p is string => Boolean(p));
+  if (paths.length) await supabase().storage.from(BUCKET).remove(paths).catch(() => undefined);
+  forget(`recipe:${slug}`);
+  const list = recall<Recipe[]>("list");
+  if (list) remember("list", list.filter((r) => r.slug !== slug));
 }
 
 export async function setRecipePhoto(slug: string, photoPath: string): Promise<void> {
   const { error } = await supabase().from(TABLE).update({ photo_path: photoPath }).eq("slug", slug);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
+  forget(`recipe:${slug}`);
 }
 
 /** Shrink a photo to at most `max` px on its long side, as JPEG, so uploads and Claude requests stay small. */
@@ -170,7 +279,7 @@ export async function tidyRecipe(text: string, cards: Blob[]): Promise<{ draft: 
     // FunctionsHttpError carries the function's JSON body in `context`.
     const ctx = (error as { context?: Response }).context;
     const body = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
-    throw new Error(body?.error ?? "The recipe helper had a hiccup. Please try again.");
+    throw new Error(body?.error ?? (error.name === "FunctionsHttpError" ? "The recipe helper had a hiccup. Please try again." : friendlyError(error, "the recipe helper")));
   }
   const out = data as { draft: RecipeDraft; dish_photo?: DishPhoto | null };
   return { draft: out.draft, dishPhoto: out.dish_photo ?? null };
@@ -201,7 +310,7 @@ export async function makePicture(recipe: PictureRecipe, wish?: string): Promise
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const res = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
-    throw new Error(res?.error ?? "The picture maker had a hiccup. Please try again.");
+    throw new Error(res?.error ?? (error.name === "FunctionsHttpError" ? "The picture maker had a hiccup. Please try again." : friendlyError(error, "the picture maker")));
   }
   return (data as { path: string }).path;
 }

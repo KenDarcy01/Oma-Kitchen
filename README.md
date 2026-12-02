@@ -5,7 +5,10 @@ A family cookbook for Oma's recipes: mostly Irish bakes, puddings and Sunday din
 - **Add a recipe** (`/add/`): type or paste it, upload a photo of a handwritten card, or speak it. Claude tidies it into ingredients, steps, times and oven temperature, keeping ounces and gas marks next to the metric amounts and Oma's notes as "Oma's tip". Oma checks the draft and saves.
 - **Picture of the dish**: after tidying, the recipe gets an appetising photo of the finished dish, made from its name, ingredients and method. Oma can ask for another (optionally saying how it should look, e.g. "with custard"), use the dish photo from the card, or take her own. On a recipe page, editors can make a **New picture** any time and keep it or keep the current photo.
 - **Photo studio** (`/recipe/photo/?slug=…`): take or choose a photo; the plate is cut out in the browser and placed on a styled backdrop (marble, linen, wood, slate, tablecloth, cream, or your own), with light and colour fixed and a soft shadow.
-- **Browse** (`/`) and **recipe pages** (`/recipe/?slug=…`) with a servings scaler and Oma's original card.
+- **Browse** (`/`) and **recipe pages** (`/recipe/?slug=…`) with a servings scaler and Oma's original card. Recipes already opened on a device still show with no signal.
+- **Edit or delete a recipe** (`/recipe/edit/?slug=…`, editors only). Deleting also removes its photos.
+- **Account** (`/account/`): sign in, "Forgot your password?" (email link to `/reset/`), change password, sign out, and delete account (an App Store requirement).
+- **Privacy policy** (`/privacy/`).
 
 Anyone with the link can read recipes. Adding recipes and photos needs a sign-in whose email is on the family editors list.
 
@@ -17,6 +20,8 @@ The site is static and hosted on **GitHub Pages**, so everything runs in the bro
 - **Claude** runs in the Supabase Edge Function `oma-tidy` (`supabase/functions/oma-tidy`), which holds the API key and only answers signed-in editors.
 - **Pictures of the dish** come from the Edge Function `oma-picture`: Claude writes a food-photography brief from the recipe and Google's Gemini image model (`gemini-3.1-flash-image`, "Nano Banana 2"; override with the `GEMINI_IMAGE_MODEL` secret) paints it at 4:3. It's saved to `oma-photos/generated/` as the signed-in editor. Gemini adds an invisible SynthID watermark to every picture.
 - **Background removal** (`@imgly/background-removal`) runs on Oma's device.
+- **Cost limits**: both helpers call `public.oma_take_ai_quota()` first. Per person per 24 hours: 40 tidy-ups and 30 pictures; 150 of each for everyone together.
+- **Deleting an account** goes through the Edge Function `oma-delete-account`. Sign-ins are shared with Ken's other apps, and deleting one cascades into their data, so it always removes cookbook access and deletes the sign-in only when `public.oma_user_in_other_apps()` says no other app uses it.
 
 ## One-time setup
 
@@ -26,6 +31,7 @@ The site is static and hosted on **GitHub Pages**, so everything runs in the bro
    ```sql
    insert into public.oma_editors (email) values ('oma@example.com');
    ```
+4. **Password reset links**: Supabase dashboard → Authentication → URL Configuration → Redirect URLs → add `https://omascookbook.app/**` (and the app's other addresses). Without it the reset email points at the project's Site URL instead.
 
 ## Working on it
 
@@ -37,7 +43,7 @@ npm run dev
 
 Without the Supabase variables the site shows three example recipes read-only, handy for design work.
 
-`supabase/migrations/` holds the schema and `supabase/functions/` the Edge Functions (`oma-tidy`, `oma-picture`); all are already applied/deployed to the Family Quiz project. Keep the recipe schema in the function in step with `lib/recipe.ts`.
+`supabase/migrations/` holds the schema and `supabase/functions/` the Edge Functions (`oma-tidy`, `oma-picture`, `oma-delete-account`); all are already applied/deployed to the Family Quiz project. Keep the recipe schema in the function in step with `lib/recipe.ts`.
 
 ## Notes
 
