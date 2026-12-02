@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createRecipe, cropDishPhoto, shrinkImage, tidyRecipe, uploadImage } from "@/lib/data";
+import { AiPicture } from "@/components/AiPicture";
+import { createRecipe, cropDishPhoto, makePicture, photoUrl, shrinkImage, tidyRecipe, uploadImage } from "@/lib/data";
 import { CATEGORIES, type Ingredient, type RecipeDraft } from "@/lib/recipe";
 
 type Way = "type" | "card" | "speak";
@@ -38,10 +39,33 @@ export function AddRecipe() {
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
   const [meta, setMeta] = useState<{ original_text: string | null; card_image_path: string | null }>({ original_text: null, card_image_path: null });
 
-  // A photo of the dish found on the card. It becomes the recipe's photo unless Oma says no.
+  // A photo of the dish found on the card, if there was one.
   const [dish, setDish] = useState<{ blob: Blob; url: string } | null>(null);
-  const [useDish, setUseDish] = useState(true);
   useEffect(() => () => { if (dish) URL.revokeObjectURL(dish.url); }, [dish]);
+
+  // A picture of the finished dish made from the recipe (Claude + Gemini). It's the recipe's photo by default;
+  // Oma can use the card's photo instead, or take her own in the photo studio after saving.
+  const [picture, setPicture] = useState<string | null>(null);
+  const [picBusy, setPicBusy] = useState(false);
+  const [picError, setPicError] = useState<string | null>(null);
+  const [photoChoice, setPhotoChoice] = useState<"picture" | "card" | "own">("picture");
+  const picRun = useRef(0);
+
+  async function paint(recipe: RecipeDraft, wish = "") {
+    const run = ++picRun.current;
+    setPicBusy(true);
+    setPicError(null);
+    try {
+      const path = await makePicture(recipe, wish);
+      if (run !== picRun.current) return;
+      setPicture(path);
+      setPhotoChoice("picture");
+    } catch (e) {
+      if (run === picRun.current) setPicError((e as Error).message);
+    } finally {
+      if (run === picRun.current) setPicBusy(false);
+    }
+  }
 
   useEffect(() => setCanSpeak(Boolean(getSpeech())), []);
   useEffect(() => {
@@ -84,7 +108,6 @@ export function AddRecipe() {
       const { draft: result, dishPhoto } = await tidyRecipe(text, small);
       const found = dishPhoto && small[dishPhoto.card] ? await cropDishPhoto(small[dishPhoto.card], dishPhoto).catch(() => null) : null;
       setDish(found ? { blob: found, url: URL.createObjectURL(found) } : null);
-      setUseDish(true);
       // Keep the first card photo as a keepsake on the recipe.
       let card_image_path: string | null = meta.card_image_path;
       if (small.length && !card_image_path) {
@@ -92,6 +115,9 @@ export function AddRecipe() {
       }
       setDraft(result);
       setMeta({ original_text: text.trim() || null, card_image_path });
+      setPicture(null);
+      setPhotoChoice("picture");
+      void paint(result);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -107,7 +133,8 @@ export function AddRecipe() {
     delete rest.questions;
     const cleaned = { ...rest, ingredients: rest.ingredients.filter((i) => i.name.trim()), steps: rest.steps.filter((s) => s.trim()) };
     try {
-      const photo_path = dish && useDish ? await uploadImage("photos", dish.blob) : null;
+      const photo_path =
+        photoChoice === "picture" ? picture : photoChoice === "card" && dish ? await uploadImage("photos", dish.blob) : null;
       const slug = await createRecipe(cleaned, { ...meta, photo_path });
       // With the card's own photo in place, go straight to the recipe; otherwise on to the photo studio.
       router.push(`${photo_path ? "/recipe/" : "/recipe/photo/"}?slug=${encodeURIComponent(slug)}`);
@@ -123,6 +150,8 @@ export function AddRecipe() {
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
   const ready = text.trim().length > 0 || cards.length > 0;
+  const waitingForPicture = picBusy && photoChoice === "picture";
+  const willHavePhoto = (photoChoice === "picture" && Boolean(picture)) || (photoChoice === "card" && Boolean(dish));
 
   return (
     <div className="add">
@@ -201,21 +230,49 @@ export function AddRecipe() {
               </div>
             )}
 
-            {dish && (
-              <div className="dish-found">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={dish.url} alt="Photo of the dish, taken from the card" style={useDish ? undefined : { opacity: 0.4 }} />
-                <div style={{ display: "grid", gap: 6, alignContent: "center" }}>
-                  <b style={{ fontSize: 15 }}>{useDish ? "Using the photo from the card" : "Not using the card's photo"}</b>
-                  <span className="small">
-                    {useDish ? "It will be the recipe's photo. You can change it later." : "You can take your own photo after saving."}
-                  </span>
-                  <button type="button" className="btn alt small" style={{ justifySelf: "start" }} onClick={() => setUseDish((u) => !u)}>
-                    {useDish ? "Don't use it" : "Use it after all"}
-                  </button>
+            <div className="field">
+              <span className="label">Picture of the dish</span>
+              {photoChoice === "card" && dish ? (
+                <div className="dish-found">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={dish.url} alt="Photo of the dish, taken from the card" />
+                  <div style={{ display: "grid", gap: 6, alignContent: "center" }}>
+                    <b style={{ fontSize: 15 }}>Using the photo from the card</b>
+                    <span className="small">You can change it later.</span>
+                    <button type="button" className="btn alt small" style={{ justifySelf: "start" }} onClick={() => setPhotoChoice(picture ? "picture" : "own")}>
+                      {picture ? "Use the new picture instead" : "Don't use it"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <AiPicture
+                  url={photoUrl(picture)}
+                  busy={picBusy}
+                  error={picError}
+                  dim={photoChoice === "own"}
+                  onRetry={(wish) => draft && paint(draft, wish)}
+                >
+                  <span className="small">
+                    {photoChoice === "own"
+                      ? "You'll take your own photo after saving."
+                      : picture
+                        ? "This will be the recipe's photo. You can change it any time."
+                        : "Made from the recipe, so it looks like the finished dish."}
+                  </span>
+                  <div className="ai-pic-choices">
+                    {picture && photoChoice === "own" && (
+                      <button type="button" className="btn alt small" onClick={() => setPhotoChoice("picture")}>Use this picture</button>
+                    )}
+                    {dish && (
+                      <button type="button" className="btn alt small" onClick={() => setPhotoChoice("card")}>Use the photo from the card</button>
+                    )}
+                    {photoChoice !== "own" && (
+                      <button type="button" className="btn alt small" onClick={() => setPhotoChoice("own")}>I&apos;ll take my own photo</button>
+                    )}
+                  </div>
+                </AiPicture>
+              )}
+            </div>
 
             <div className="field">
               <label htmlFor="d-title">Name</label>
@@ -285,8 +342,8 @@ export function AddRecipe() {
               <input id="d-tip" type="text" value={draft.tip ?? ""} onChange={(e) => set("tip", e.target.value || null)} className="hand" style={{ fontSize: 22 }} />
             </div>
 
-            <button type="button" className="btn" onClick={save} disabled={busy !== null || !draft.title.trim()}>
-              {busy === "save" ? <><span className="spinner" /> Saving…</> : dish && useDish ? "Save recipe" : "Save and add a photo"}
+            <button type="button" className="btn" onClick={save} disabled={busy !== null || !draft.title.trim() || waitingForPicture}>
+              {busy === "save" ? <><span className="spinner" /> Saving…</> : waitingForPicture ? <><span className="spinner" /> Waiting for the picture…</> : willHavePhoto ? "Save recipe" : "Save and add a photo"}
             </button>
           </>
         )}

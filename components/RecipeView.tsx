@@ -4,14 +4,50 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Ingredients } from "@/components/Ingredients";
+import { AiPicture } from "@/components/AiPicture";
 import { RecipeImage } from "@/components/RecipeImage";
-import { getRecipe, photoUrl, useEditor } from "@/lib/data";
+import { getRecipe, makePicture, photoUrl, setRecipePhoto, useEditor } from "@/lib/data";
 import { formatMinutes, type Recipe } from "@/lib/recipe";
 
 export function RecipeView() {
   const slug = useSearchParams().get("slug") ?? "";
   const { isEditor } = useEditor();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
+
+  // "New picture": make a picture of the dish, and only swap it in when Oma says so.
+  const [picOpen, setPicOpen] = useState(false);
+  const [candidate, setCandidate] = useState<string | null>(null);
+  const [picBusy, setPicBusy] = useState(false);
+  const [picError, setPicError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function paint(r: Recipe, wish = "") {
+    setPicOpen(true);
+    setPicBusy(true);
+    setPicError(null);
+    try {
+      setCandidate(await makePicture(r, wish));
+    } catch (e) {
+      setPicError((e as Error).message);
+    } finally {
+      setPicBusy(false);
+    }
+  }
+
+  async function choosePicture(r: Recipe, path: string) {
+    setSaving(true);
+    setPicError(null);
+    try {
+      await setRecipePhoto(r.slug, path);
+      setRecipe({ ...r, photo_path: path });
+      setPicOpen(false);
+      setCandidate(null);
+    } catch (e) {
+      setPicError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     getRecipe(slug).then(setRecipe, () => setRecipe(null));
@@ -45,11 +81,30 @@ export function RecipeView() {
               {recipe.subtitle && <p className="muted" style={{ margin: "6px 0 0" }}>{recipe.subtitle}</p>}
             </div>
             {isEditor && (
-              <Link href={`/recipe/photo/?slug=${encodeURIComponent(recipe.slug)}`} className="btn alt small">
-                {recipe.photo_path ? "Change photo" : "Add a photo"}
-              </Link>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button type="button" className="btn alt small" disabled={picBusy} onClick={() => paint(recipe)}>
+                  ✦ New picture
+                </button>
+                <Link href={`/recipe/photo/?slug=${encodeURIComponent(recipe.slug)}`} className="btn alt small">
+                  {recipe.photo_path ? "Use my own photo" : "Add my own photo"}
+                </Link>
+              </div>
             )}
           </div>
+          {isEditor && picOpen && (
+            <div style={{ maxWidth: 560, margin: "16px 0" }}>
+              <AiPicture url={photoUrl(candidate)} busy={picBusy} error={picError} onRetry={(wish) => paint(recipe, wish)}>
+                <div className="ai-pic-choices">
+                  <button type="button" className="btn small" disabled={!candidate || picBusy || saving} onClick={() => candidate && choosePicture(recipe, candidate)}>
+                    {saving ? <><span className="spinner" /> Saving…</> : "Use this picture"}
+                  </button>
+                  <button type="button" className="btn alt small" disabled={saving} onClick={() => { setPicOpen(false); setCandidate(null); }}>
+                    Keep the current photo
+                  </button>
+                </div>
+              </AiPicture>
+            </div>
+          )}
           <div className="meta">
             {recipe.total_minutes ? <div><b>{formatMinutes(recipe.total_minutes)}</b>total</div> : null}
             {recipe.oven_c ? <div><b>{recipe.oven_c} °C</b>{recipe.gas_mark ? `Gas ${recipe.gas_mark} · fan ${recipe.oven_c - 20} °C` : `fan ${recipe.oven_c - 20} °C`}</div> : null}
