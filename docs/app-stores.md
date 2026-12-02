@@ -38,7 +38,7 @@ To work on the apps on a Mac: `npm ci && npm run cap:ios && npx cap open ios` (N
 With those, a TestFlight upload job can sign with Xcode's cloud-managed certificates (no certificate files, no fastlane match repo).
 
 ### Google (internal testing, then production)
-1. In the Play Console, create the app "Oma's Cookbook" (app, free or paid, declarations).
+1. In the Play Console, create the app "Oma's Cookbook" (app, **free**, declarations). Free is permanent on Play: a free app can never later become paid.
 2. Create an upload key once and add it as secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 3. Upload the first signed `.aab` to the internal testing track by hand (Google requires the first one in the console).
 4. For automatic uploads after that: a Google Cloud service account with access to the app in Play Console → Users and permissions, saved as the secret `PLAY_SERVICE_ACCOUNT_JSON`.
@@ -68,7 +68,7 @@ With those, a TestFlight upload job can sign with Xcode's cloud-managed certific
 **Keywords (iOS, 100 characters):** recipes,family,cookbook,baking,desserts,puddings,Irish,traditional,home cooking,cakes,bread,dinner
 **Category:** Food & Drink (secondary: Lifestyle)
 **Age rating:** 4+ / Everyone (no objectionable content, no user-to-user chat, no purchases inside the app)
-**Price:** planned 0.99 (USD tier) once it goes to production; TestFlight and internal testing are free.
+**Price:** free (decided 2 Dec 2026). No in-app purchases, no ads.
 **Support URL:** https://omascookbook.app (help@omascookbook.app)
 **Privacy policy URL:** https://omascookbook.app/privacy/ (contact privacy@omascookbook.app)
 **Copyright:** © 2026 Oma's Cookbook (or your own name as the developer)
