@@ -50,7 +50,7 @@ export function Account() {
         <h1 style={{ fontSize: 30 }}>Your account</h1>
         <p style={{ margin: 0 }}>
           Signed in as <b>{session.user.email}</b>
-          {isEditor ? ". You can add and change recipes." : ". This account isn't on the family list yet, so it can only read recipes."}
+          {isEditor ? ". You can add and change recipes." : ". This account isn't an admin, so it can only read recipes."}
         </p>
         <button type="button" className="btn alt" onClick={() => signOut()}>Sign out</button>
       </div>

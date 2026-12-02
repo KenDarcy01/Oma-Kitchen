@@ -11,26 +11,32 @@ export default function Page() {
       <p className="muted">Last updated 2 December 2026</p>
 
       <p>
-        Oma&apos;s Cookbook is a private family cookbook. It&apos;s run by Oma&apos;s family, not a company. There are no adverts,
-        no tracking and no analytics, and nothing is sold or shared for marketing.
+        Oma&apos;s Cookbook is a family cookbook that anyone can read. It&apos;s run by Oma&apos;s family, not a company. There are no
+        adverts, no tracking and no analytics, and nothing is sold or shared for marketing.
+      </p>
+
+      <h2>Reading the recipes</h2>
+      <p>
+        You don&apos;t need an account to read the recipes, and we don&apos;t collect anything about you when you do. The app asks
+        Supabase for the recipes and photos, and like any web server it briefly sees your device&apos;s internet address to send them.
       </p>
 
       <h2>What we keep</h2>
       <ul>
         <li>
-          <b>Your sign-in.</b> If you add recipes, we keep your email address and a scrambled (hashed) copy of your password, so you can
-          sign in. Sign-ins are only made by the family; there&apos;s no public sign-up.
+          <b>Admin sign-ins.</b> Only the family members who add and change recipes (admins) have a sign-in. For them we keep their
+          email address and a scrambled (hashed) copy of their password. There&apos;s no public sign-up.
         </li>
         <li>
           <b>Recipes and photos.</b> The recipes, photos of recipe cards, photos of dishes and the pictures made for them. Recipes are
-          shared with anyone who has the cookbook&apos;s link, so please don&apos;t put private details in them.
+          public: anyone with the app or the website can read them, so admins shouldn&apos;t put private details in them.
         </li>
         <li>
-          <b>A count of helper requests.</b> When you use the recipe helper or the picture maker we note who asked and when, to keep a
+          <b>A count of helper requests.</b> When an admin uses the recipe helper or the picture maker we note who asked and when, to keep a
           daily limit on costs. These notes are deleted after 30 days.
         </li>
         <li>
-          <b>On your own device.</b> The app keeps recipes you&apos;ve opened, and any recipe you&apos;re part-way through adding, so they
+          <b>On your own device.</b> The app keeps recipes you&apos;ve opened, and any recipe an admin is part-way through adding, so they
           work without a signal and aren&apos;t lost. They stay on your phone or computer.
         </li>
       </ul>
@@ -67,14 +73,15 @@ export default function Page() {
 
       <h2>Deleting your data</h2>
       <p>
-        You can delete your account any time in the app under <Link href="/account/">Your account</Link> → Delete account. That removes your
+        If you&apos;re just reading recipes there&apos;s no account and nothing to delete; removing the app clears what it saved on your
+        device. Admins can delete their account any time in the app under <Link href="/account/">Account</Link> → Delete account. That removes your
         sign-in and your helper-request notes. Recipes belong to the family cookbook and stay unless they&apos;re deleted; deleting a recipe from
         its Edit page also deletes its photos. If your sign-in is also used by another of the family&apos;s
         apps, deleting your cookbook account removes your cookbook access and leaves that app alone.
       </p>
 
       <h2>Children</h2>
-      <p>The cookbook isn&apos;t aimed at children, and only adults in the family are given sign-ins to add recipes.</p>
+      <p>The cookbook is fine for all ages to read. It collects nothing from readers, and only adults in the family are given admin sign-ins.</p>
 
       <h2>Questions</h2>
       <p>

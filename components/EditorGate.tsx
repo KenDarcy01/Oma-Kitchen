@@ -17,7 +17,7 @@ export function EditorGate({ children }: { children: React.ReactNode }) {
       <div className="panel" style={{ maxWidth: 460, margin: "60px auto" }}>
         <h1 style={{ fontSize: 28 }}>Nearly there</h1>
         <p className="muted" style={{ margin: 0 }}>
-          You&apos;re signed in as {session.user.email}, but this account isn&apos;t on the family list yet. Ask Ken to add you.
+          You&apos;re signed in as {session.user.email}, but this account isn&apos;t an admin, so it can read recipes but not change them. Ask Ken if you need to add recipes.
         </p>
         <div style={{ display: "flex", gap: 8 }}>
           <Link href="/recipes/" className="btn alt">Back to the recipes</Link>
