@@ -174,6 +174,8 @@ textarea { min-height: 220px; resize: vertical; line-height: 1.55; }
 
 @media (max-width: 480px) {
   .topbar .wrap { padding: 0 12px; gap: 8px; }
+  .wide-only { display: none; }
+  .nav .btn.small { padding: 8px 12px; white-space: nowrap; }
   .brand { font-size: 19px; }
   .row3 { grid-template-columns: 1fr; }
   .ing-edit { grid-template-columns: 1fr 1fr auto; }
