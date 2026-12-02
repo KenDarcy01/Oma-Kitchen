@@ -1,0 +1,60 @@
+name: Apply database migrations
+
+# When a new file under supabase/migrations/ reaches main, run it against the Supabase database.
+# This lets Claude change the cookbook's data and schema through a reviewed PR, without the
+# Supabase connector's interactive delete confirmation. The database is shared with Family Quiz
+# and other apps, so migrations here must only touch oma_ / oma- objects.
+#
+# Needs the repository secret SUPABASE_DB_URL: the Postgres connection string from Supabase
+# dashboard → Connect → Session pooler (with the database password filled in).
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**.sql"]
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Migration file to (re)run, e.g. supabase/migrations/20261202153000_example.sql"
+        required: true
+
+concurrency:
+  group: migrations
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find new migrations
+        id: find
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          INPUT_FILE: ${{ github.event.inputs.file }}
+        run: |
+          if [ -n "$INPUT_FILE" ]; then
+            files="$INPUT_FILE"
+          else
+            files=$(git diff --name-only --diff-filter=A "$BEFORE" "$AFTER" -- 'supabase/migrations/*.sql' | sort)
+          fi
+          echo "Migrations to apply:"; echo "${files:-(none)}"
+          { echo "files<<EOF"; echo "$files"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - name: Apply
+        if: steps.find.outputs.files != ''
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FILES: ${{ steps.find.outputs.files }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::error::Add the SUPABASE_DB_URL repository secret first."; exit 1; fi
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          for f in $FILES; do
+            base=$(basename "$f" .sql); version=${base%%_*}; name=${base#*_}
+            echo "::group::$f"
+            # Each file runs in one transaction and is recorded in Supabase's migration history.
+            psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -f "$f" \
+              -c "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$name') on conflict (version) do nothing;"
+            echo "::endgroup::"
+          done
