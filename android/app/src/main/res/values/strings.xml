@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Oma\'s Cookbook</string>
+    <string name="title_activity_main">Oma\'s Cookbook</string>
+    <string name="package_name">app.omascookbook</string>
+    <string name="custom_url_scheme">app.omascookbook</string>
+</resources>

@@ -146,9 +146,12 @@ export async function signOut(): Promise<void> {
   await supabase().auth.signOut();
 }
 
-/** Email a link for choosing a new password. The link opens /reset/ on this site. */
+/** Email a link for choosing a new password. The link opens /reset/ on this site.
+ *  Inside the phone app the page's own address (capacitor://localhost) can't open from an email,
+ *  so the link goes to the website instead. */
 export async function sendPasswordReset(email: string): Promise<void> {
-  const redirectTo = `${window.location.origin}${BASE_PATH}/reset/`;
+  const origin = process.env.NEXT_PUBLIC_NATIVE_APP ? "https://omascookbook.app" : `${window.location.origin}${BASE_PATH}`;
+  const redirectTo = `${origin}/reset/`;
   const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), { redirectTo });
   if (error) throw new Error(/rate limit/i.test(error.message) ? "An email was sent very recently. Please wait a few minutes and check your inbox." : friendlyError(error));
 }
