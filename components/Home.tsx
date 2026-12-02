@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RecipeImage } from "@/components/RecipeImage";
-import { friendlyError, listRecipes, savedRecipes } from "@/lib/data";
+import { friendlyError, listRecipes, savedRecipes, useEditor } from "@/lib/data";
 import { CATEGORIES, formatMinutes, type Recipe } from "@/lib/recipe";
 
 export const recipeHref = (slug: string) => `/recipe/?slug=${encodeURIComponent(slug)}`;
@@ -15,6 +15,7 @@ export function Home() {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const { isEditor } = useEditor();
 
   useEffect(() => {
     let alive = true;
@@ -81,8 +82,8 @@ export function Home() {
       {!recipes && !error && <p className="muted" role="status" style={{ padding: "40px 0" }}>Opening the recipe box…</p>}
       {recipes && recipes.length === 0 && !error && (
         <div className="empty">
-          <p className="hand" style={{ fontSize: 30 }}>Nothing here yet.</p>
-          <Link href="/add/" className="btn">Add a recipe</Link>
+          <p className="hand" style={{ fontSize: 30 }}>{isEditor ? "Nothing here yet." : "No recipes here yet. Check back soon!"}</p>
+          {isEditor && <Link href="/add/" className="btn">Add a recipe</Link>}
         </div>
       )}
       {rest.length > 0 && (

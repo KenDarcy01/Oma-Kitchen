@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { sendPasswordReset, signIn } from "@/lib/data";
 
@@ -45,9 +46,9 @@ export function LoginForm() {
   const forgot = mode === "forgot";
   return (
     <form onSubmit={submit} className="panel" style={{ maxWidth: 460, margin: "60px auto" }}>
-      <h1 style={{ fontSize: 30 }}>{forgot ? "Forgot your password?" : "Hello, Oma"}</h1>
+      <h1 style={{ fontSize: 30 }}>{forgot ? "Forgot your password?" : "Admin sign in"}</h1>
       <p className="muted" style={{ margin: 0 }}>
-        {forgot ? "Type your email and we'll send a link to choose a new password." : "Sign in to add recipes and photos."}
+        {forgot ? "Type your email and we'll send a link to choose a new password." : "For the family members who add and change recipes. You don't need to sign in to read them."}
       </p>
       <div className="field">
         <label htmlFor="email">Email</label>
@@ -71,6 +72,7 @@ export function LoginForm() {
       <button type="button" className="link-btn" onClick={() => { setMode(forgot ? "signin" : "forgot"); setError(null); }}>
         {forgot ? "Back to sign in" : "Forgot your password?"}
       </button>
+      <Link href="/recipes/" className="link-btn">Back to the recipes</Link>
     </form>
   );
 }
