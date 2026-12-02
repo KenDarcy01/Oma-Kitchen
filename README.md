@@ -10,7 +10,9 @@ A family cookbook for Oma's recipes: mostly Irish bakes, puddings and Sunday din
 - **Account** (`/account/`): sign in, "Forgot your password?" (email link to `/reset/`), change password, sign out, and delete account (an App Store requirement).
 - **Privacy policy** (`/privacy/`).
 
-Anyone with the link can read recipes. Adding recipes and photos needs a sign-in whose email is on the family editors list.
+The app opens straight into the recipes: anyone can browse and read them with no account. Only admins sign in (the small **Admin sign in** link in the footer), and only emails on the family editors list (`public.oma_editors`) can add, change or delete recipes or use the recipe helper and picture maker. There's no public sign-up.
+
+**App review:** Apple and Google need a demo admin login to see the editing screens. Create a dedicated Supabase user for the reviewer, add its email to `oma_editors`, put the details in App Store Connect → App Review Information (and Play Console → App access), and remove it from `oma_editors` after review if you like.
 
 ## How it fits together
 
