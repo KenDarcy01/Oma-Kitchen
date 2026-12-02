@@ -1,7 +1,8 @@
 name: Publish to GitHub Pages
 
 # Every push to main builds the static site and publishes it to the gh-pages branch,
-# which GitHub Pages serves at the custom domain https://omascookbook.app.
+# which GitHub Pages serves at the custom domain https://app.omascookbook.app.
+# The main domain, omascookbook.app, is a separate landing-page site (repo KenDarcy01/omascookbook-site).
 on:
   push:
     branches: [main]
@@ -35,6 +36,6 @@ jobs:
           publish_dir: ./out
           publish_branch: gh-pages
           force_orphan: true
-          # Serves the site at https://omascookbook.app (root path, so no base path is set above).
-          cname: omascookbook.app
+          # Serves the app at https://app.omascookbook.app (root path, so no base path is set above).
+          cname: app.omascookbook.app
           commit_message: "Publish ${{ github.sha }}"
