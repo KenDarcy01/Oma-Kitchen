@@ -10,7 +10,7 @@ export function TopBar() {
       <div className="wrap">
         <Link href="/" className="brand">Oma&apos;s Cookbook</Link>
         <nav className="nav" aria-label="Main">
-          {usingSupabase && (!session || isEditor) && <Link href="/add/" className="btn small">+ Add a recipe</Link>}
+          {usingSupabase && (!session || isEditor) && <Link href="/add/" className="btn small" aria-label="Add a recipe">+ Add<span className="wide-only">&nbsp;a recipe</span></Link>}
           {session && <Link href="/account/" className="btn alt small">Account</Link>}
         </nav>
       </div>
