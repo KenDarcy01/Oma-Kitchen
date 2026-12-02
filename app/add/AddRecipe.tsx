@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AiPicture } from "@/components/AiPicture";
 import { createRecipe, cropDishPhoto, makePicture, photoUrl, shrinkImage, tidyRecipe, uploadImage } from "@/lib/data";
-import { CATEGORIES, type Ingredient, type RecipeDraft } from "@/lib/recipe";
+import { RecipeFields } from "@/components/RecipeFields";
+import type { RecipeDraft } from "@/lib/recipe";
+import { useUnsavedWarning } from "@/lib/useUnsavedWarning";
+
+// Work in progress is kept on this device, so a closed tab or a lost signal doesn't lose Oma's typing.
+const WIP_KEY = "oma-cookbook:v1:add-draft";
+type Wip = { text: string; draft: RecipeDraft | null; picture: string | null; meta: { original_text: string | null; card_image_path: string | null } };
 
 type Way = "type" | "card" | "speak";
 
@@ -21,8 +27,6 @@ function getSpeech(): (new () => SpeechRec) | null {
   const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
-
-const emptyIngredient = (): Ingredient => ({ name: "", amount: null, unit: "", original: null, note: null, needs_check: false });
 
 export function AddRecipe() {
   const router = useRouter();
@@ -68,6 +72,39 @@ export function AddRecipe() {
   }
 
   useEffect(() => setCanSpeak(Boolean(getSpeech())), []);
+
+  // Bring back unfinished work from last time, then keep saving it as Oma goes.
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const wip = JSON.parse(localStorage.getItem(WIP_KEY) ?? "null") as Wip | null;
+      if (wip && (wip.text || wip.draft)) {
+        setText(wip.text);
+        setDraft(wip.draft);
+        setPicture(wip.picture);
+        setMeta(wip.meta);
+      }
+    } catch { /* nothing saved */ }
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      if (!text.trim() && !draft) localStorage.removeItem(WIP_KEY);
+      else localStorage.setItem(WIP_KEY, JSON.stringify({ text, draft, picture, meta } satisfies Wip));
+    } catch { /* storage full or blocked */ }
+  }, [restored, text, draft, picture, meta]);
+  useUnsavedWarning(Boolean(text.trim() || draft) && busy !== "save");
+
+  function startOver() {
+    setText("");
+    setDraft(null);
+    setPicture(null);
+    setPicError(null);
+    setCards([]);
+    setDish(null);
+    setMeta({ original_text: null, card_image_path: null });
+  }
   useEffect(() => {
     const urls = cards.map((f) => URL.createObjectURL(f));
     setPreviews(urls);
@@ -136,6 +173,7 @@ export function AddRecipe() {
       const photo_path =
         photoChoice === "picture" ? picture : photoChoice === "card" && dish ? await uploadImage("photos", dish.blob) : null;
       const slug = await createRecipe(cleaned, { ...meta, photo_path });
+      try { localStorage.removeItem(WIP_KEY); } catch { /* ignore */ }
       // With the card's own photo in place, go straight to the recipe; otherwise on to the photo studio.
       router.push(`${photo_path ? "/recipe/" : "/recipe/photo/"}?slug=${encodeURIComponent(slug)}`);
     } catch (e) {
@@ -144,10 +182,6 @@ export function AddRecipe() {
     }
   }
 
-  const set = <K extends keyof RecipeDraft>(k: K, v: RecipeDraft[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
-  const setIng = (i: number, patch: Partial<Ingredient>) =>
-    setDraft((d) => (d ? { ...d, ingredients: d.ingredients.map((x, j) => (j === i ? { ...x, ...patch, needs_check: false } : x)) } : d));
-  const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
   const ready = text.trim().length > 0 || cards.length > 0;
   const waitingForPicture = picBusy && photoChoice === "picture";
@@ -206,6 +240,11 @@ export function AddRecipe() {
           {busy === "tidy" ? <><span className="spinner" /> Reading your recipe…</> : draft ? "Tidy it up again" : "✦ Tidy it up"}
         </button>
         {error && <div className="error" role="alert">{error}</div>}
+        {(text.trim() || draft) && busy === null && (
+          <button type="button" className="btn alt small" style={{ justifySelf: "start" }} onClick={() => { if (window.confirm("Clear this recipe and start again?")) startOver(); }}>
+            Start over
+          </button>
+        )}
       </section>
 
       <section className="panel" aria-labelledby="out-h" style={{ background: draft ? "#fff" : "var(--sand)" }}>
@@ -274,73 +313,7 @@ export function AddRecipe() {
               )}
             </div>
 
-            <div className="field">
-              <label htmlFor="d-title">Name</label>
-              <input id="d-title" type="text" value={draft.title} onChange={(e) => set("title", e.target.value)} style={{ fontFamily: "var(--font-display)", fontSize: 22 }} />
-            </div>
-            <div className="row2">
-              <div className="field">
-                <label htmlFor="d-cat">Category</label>
-                <select id="d-cat" value={draft.category} onChange={(e) => set("category", e.target.value as RecipeDraft["category"])}>
-                  {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="d-season">Season or occasion</label>
-                <input id="d-season" type="text" value={draft.season ?? ""} onChange={(e) => set("season", e.target.value || null)} />
-              </div>
-            </div>
-            <div className="row3">
-              <div className="field">
-                <label htmlFor="d-yield">Makes</label>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input id="d-yield" type="number" min={1} value={draft.yield_amount ?? ""} onChange={(e) => set("yield_amount", num(e.target.value))} />
-                  <input aria-label="Unit, e.g. slices" type="text" value={draft.yield_unit ?? ""} onChange={(e) => set("yield_unit", e.target.value || null)} />
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="d-min">Total minutes</label>
-                <input id="d-min" type="number" min={0} value={draft.total_minutes ?? ""} onChange={(e) => set("total_minutes", num(e.target.value))} />
-              </div>
-              <div className="field">
-                <label htmlFor="d-oven">Oven °C · Gas</label>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input id="d-oven" type="number" value={draft.oven_c ?? ""} onChange={(e) => set("oven_c", num(e.target.value))} />
-                  <input aria-label="Gas mark" type="text" value={draft.gas_mark ?? ""} onChange={(e) => set("gas_mark", e.target.value || null)} style={{ maxWidth: 60 }} />
-                </div>
-              </div>
-            </div>
-
-            <div className="field">
-              <span className="label">Ingredients</span>
-              {draft.ingredients.map((ing, i) => (
-                <div key={i} className={`ing-edit${ing.needs_check ? " check" : ""}`}>
-                  <input aria-label="Ingredient" type="text" value={ing.name} onChange={(e) => setIng(i, { name: e.target.value })} title={ing.original ? `Oma wrote: ${ing.original}` : undefined} />
-                  <input aria-label="Amount" type="number" step="any" value={ing.amount ?? ""} onChange={(e) => setIng(i, { amount: num(e.target.value) })} />
-                  <input aria-label="Unit" type="text" value={ing.unit} onChange={(e) => setIng(i, { unit: e.target.value })} />
-                  <button type="button" className="icon-btn" aria-label={`Remove ${ing.name}`} onClick={() => set("ingredients", draft.ingredients.filter((_, j) => j !== i))}>×</button>
-                </div>
-              ))}
-              {draft.ingredients.some((i) => i.needs_check) && <span className="small">Yellow amounts were guesses from things like &quot;a good handful&quot;. Change them or leave them.</span>}
-              <button type="button" className="btn alt small" style={{ justifySelf: "start" }} onClick={() => set("ingredients", [...draft.ingredients, emptyIngredient()])}>+ Ingredient</button>
-            </div>
-
-            <div className="field">
-              <span className="label">Method</span>
-              {draft.steps.map((s, i) => (
-                <div key={i} style={{ display: "grid", gridTemplateColumns: "24px 1fr auto", gap: 6, alignItems: "start" }}>
-                  <b style={{ paddingTop: 10 }}>{i + 1}.</b>
-                  <textarea aria-label={`Step ${i + 1}`} value={s} style={{ minHeight: 64 }} onChange={(e) => set("steps", draft.steps.map((x, j) => (j === i ? e.target.value : x)))} />
-                  <button type="button" className="icon-btn" aria-label={`Remove step ${i + 1}`} onClick={() => set("steps", draft.steps.filter((_, j) => j !== i))}>×</button>
-                </div>
-              ))}
-              <button type="button" className="btn alt small" style={{ justifySelf: "start" }} onClick={() => set("steps", [...draft.steps, ""])}>+ Step</button>
-            </div>
-
-            <div className="field">
-              <label htmlFor="d-tip">Oma&apos;s tip</label>
-              <input id="d-tip" type="text" value={draft.tip ?? ""} onChange={(e) => set("tip", e.target.value || null)} className="hand" style={{ fontSize: 22 }} />
-            </div>
+            <RecipeFields draft={draft} setDraft={setDraft} />
 
             <button type="button" className="btn" onClick={save} disabled={busy !== null || !draft.title.trim() || waitingForPicture}>
               {busy === "save" ? <><span className="spinner" /> Saving…</> : waitingForPicture ? <><span className="spinner" /> Waiting for the picture…</> : willHavePhoto ? "Save recipe" : "Save and add a photo"}
