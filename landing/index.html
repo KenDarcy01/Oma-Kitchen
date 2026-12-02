@@ -173,6 +173,8 @@
   </section>
 </main>
 
+<div class="mobile-cta" id="mobile-cta"><a class="btn" href="/recipes/">Open Oma's cookbook</a></div>
+
 <footer><div class="wrap">
   <span>© 2026 Oma's Cookbook · Made with love for the family</span>
   <nav><a href="/recipes/">Cookbook</a><a href="/privacy/">Privacy</a><a href="mailto:help@omascookbook.app">Help</a></nav>
@@ -183,7 +185,13 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   const nav = document.getElementById("nav");
-  addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+  const cta = document.getElementById("mobile-cta");
+  const atBottom = () => innerHeight + scrollY > document.body.scrollHeight - 160;
+  addEventListener("scroll", () => {
+    nav.classList.toggle("scrolled", scrollY > 8);
+    // On phones, keep a way into the cookbook once the hero buttons scroll away (but not over the footer).
+    cta.classList.toggle("show", scrollY > 520 && !atBottom());
+  }, { passive: true });
   // Loop the dish ribbon seamlessly, and keep the recipe count current.
   const track = document.getElementById("track");
   track.innerHTML += track.innerHTML.replace(/<a /g, '<a class="dup" tabindex="-1" aria-hidden="true" ');
