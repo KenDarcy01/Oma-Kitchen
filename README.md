@@ -25,13 +25,13 @@ The site is static and hosted on **GitHub Pages**, so everything runs in the bro
 
 ## One-time setup
 
-1. **Pages**: every push to `main` builds the site and publishes it to the `gh-pages` branch, served at `https://omascookbook.app` (the `cname` in `pages.yml` sets the custom domain). If the site doesn't appear after the first publish, set repo Settings → Pages → Source to *Deploy from a branch*, `gh-pages`, `/ (root)`.
+1. **Pages**: every push to `main` builds the site and publishes it to the `gh-pages` branch, served at `https://web.omascookbook.app` (the `cname` in `pages.yml` sets the custom domain). The main domain `https://omascookbook.app` is a separate landing page with the privacy policy, in the `KenDarcy01/omascookbook-site` repo. If the site doesn't appear after the first publish, set repo Settings → Pages → Source to *Deploy from a branch*, `gh-pages`, `/ (root)`.
 2. **Keys**: Supabase dashboard → Edge Functions → Secrets → add `ANTHROPIC_API_KEY` (plus `ANTHROPIC_WORKSPACE_ID` for an organization-wide key) and `GEMINI_API_KEY`.
 3. **Sign-ins**: Supabase dashboard → Authentication → Users → *Add user* (email + password, auto-confirm) for Oma and anyone else who adds recipes. Then put their emails on the list in the SQL editor:
    ```sql
    insert into public.oma_editors (email) values ('oma@example.com');
    ```
-4. **Password reset links**: Supabase dashboard → Authentication → URL Configuration → Redirect URLs → add `https://omascookbook.app/**` (and the app's other addresses). Without it the reset email points at the project's Site URL instead.
+4. **Password reset links**: Supabase dashboard → Authentication → URL Configuration → Redirect URLs → add `https://web.omascookbook.app/**` (and the app's other addresses). Without it the reset email points at the project's Site URL instead.
 
 ## Working on it
 
