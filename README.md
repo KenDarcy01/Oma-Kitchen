@@ -1,4 +1,4 @@
-# Oma's Kitchen
+# Oma's Cookbook
 
 A family cookbook for Oma's recipes: mostly Irish bakes, puddings and Sunday dinners.
 
@@ -20,7 +20,7 @@ The site is static and hosted on **GitHub Pages**, so everything runs in the bro
 
 ## One-time setup
 
-1. **Pages**: every push to `main` builds the site and publishes it to the `gh-pages` branch, served at `https://kendarcy01.github.io/Oma-Kitchen/`. If the site doesn't appear after the first publish, set repo Settings → Pages → Source to *Deploy from a branch*, `gh-pages`, `/ (root)`.
+1. **Pages**: every push to `main` builds the site and publishes it to the `gh-pages` branch, served at `https://kendarcy01.github.io/Oma-Cookbook/`. If the site doesn't appear after the first publish, set repo Settings → Pages → Source to *Deploy from a branch*, `gh-pages`, `/ (root)`.
 2. **Keys**: Supabase dashboard → Edge Functions → Secrets → add `ANTHROPIC_API_KEY` (plus `ANTHROPIC_WORKSPACE_ID` for an organization-wide key) and `GEMINI_API_KEY`.
 3. **Sign-ins**: Supabase dashboard → Authentication → Users → *Add user* (email + password, auto-confirm) for Oma and anyone else who adds recipes. Then put their emails on the list in the SQL editor:
    ```sql

@@ -9,7 +9,7 @@ import "./globals.css";
 // Fonts are bundled from npm (@fontsource) so builds never depend on reaching Google Fonts.
 
 export const metadata: Metadata = {
-  title: { default: "Oma's Kitchen", template: "%s · Oma's Kitchen" },
+  title: { default: "Oma's Cookbook", template: "%s · Oma's Cookbook" },
   description: "Oma's family recipes: the bakes, the puddings and the Sunday dinners.",
 };
 

@@ -8,7 +8,7 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="wrap">
-        <Link href="/" className="brand">Oma&apos;s Kitchen</Link>
+        <Link href="/" className="brand">Oma&apos;s Cookbook</Link>
         <nav className="nav">
           {usingSupabase && (!session || isEditor) && <Link href="/add/" className="btn small">+ Add a recipe</Link>}
           {session && (
