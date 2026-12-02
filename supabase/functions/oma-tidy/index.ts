@@ -1,4 +1,4 @@
-// Oma's Kitchen: turns what Oma typed, said, or photographed into a tidy recipe draft.
+// Oma's Cookbook: turns what Oma typed, said, or photographed into a tidy recipe draft.
 // Runs as a Supabase Edge Function so the Claude API key never reaches the browser.
 // Only signed-in family editors (public.oma_editors) may call it.
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";

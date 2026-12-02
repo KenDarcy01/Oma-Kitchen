@@ -1,4 +1,4 @@
-// Oma's Kitchen: makes an appetising photo of the finished dish from the recipe itself.
+// Oma's Cookbook: makes an appetising photo of the finished dish from the recipe itself.
 // Claude reads the recipe and writes a food-photography brief; Google's Gemini image model
 // ("Nano Banana") paints it. The picture is saved in the cookbook's own photo folder
 // (oma-photos/generated/) and its path returned, so the app can show it and Oma can keep it or try again.

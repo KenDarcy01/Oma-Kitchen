@@ -30,7 +30,7 @@ export function Home() {
           <p className="small" style={{ margin: 0 }}>
             {recipes ? `Hello, love! ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}${category ? ` in ${category}` : ""}` : "Hello, love!"}
           </p>
-          <h1>Oma&apos;s Kitchen</h1>
+          <h1>Oma&apos;s Cookbook</h1>
         </div>
         <p className="hand" style={{ fontSize: 24, margin: 0, maxWidth: 360 }}>The bakes, the puddings and the Sunday dinners.</p>
       </div>

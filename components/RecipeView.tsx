@@ -53,7 +53,7 @@ export function RecipeView() {
     getRecipe(slug).then(setRecipe, () => setRecipe(null));
   }, [slug]);
   useEffect(() => {
-    if (recipe) document.title = `${recipe.title} · Oma's Kitchen`;
+    if (recipe) document.title = `${recipe.title} · Oma's Cookbook`;
   }, [recipe]);
 
   if (recipe === undefined) return <p className="wrap muted" style={{ padding: "60px 20px" }}>Finding the recipe…</p>;
