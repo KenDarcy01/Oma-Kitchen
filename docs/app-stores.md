@@ -38,6 +38,11 @@ To work on the apps on a Mac: `npm ci && npm run cap:ios && npx cap open ios` (N
 Done 3 Dec 2026. With those, the **iOS upload to TestFlight** job in the Phone apps workflow signs with Xcode's cloud-managed certificates (no certificate files, no fastlane match repo) and uploads a new build on every push to `main` that touches the app, or when the workflow is run by hand (Actions → Phone apps → Run workflow). The build number is the workflow run number.
 5. In App Store Connect → TestFlight, add yourself (and Oma) to an **Internal Testing** group, then install the TestFlight app on the phone to get each new build.
 
+**Must do before April 2027:** Apple will only accept uploads built with the iOS 27 SDK (Xcode 27), warning ITMS-90725.
+As of 3 Dec 2026 GitHub's macOS runner (macos-26 image) only has Xcode 26.x, so builds use Xcode 26.6.
+The workflow already switches to the newest Xcode 27 by itself once the runner has one; if none has appeared by March 2027,
+change `runs-on: macos-latest` to a newer macOS runner image that includes Xcode 27.
+
 ### Google (internal testing, then production)
 1. In the Play Console, create the app "Oma's Cookbook" (app, **free**, declarations). Free is permanent on Play: a free app can never later become paid.
 2. Create an upload key once and add it as secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
