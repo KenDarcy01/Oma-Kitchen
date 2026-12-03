@@ -35,7 +35,8 @@ To work on the apps on a Mac: `npm ci && npm run cap:ios && npx cap open ios` (N
    - `APP_STORE_CONNECT_ISSUER_ID`: the Issuer ID shown above the keys list
    - `APP_STORE_CONNECT_KEY_P8`: the whole text of the `.p8` file
 
-With those, a TestFlight upload job can sign with Xcode's cloud-managed certificates (no certificate files, no fastlane match repo).
+Done 3 Dec 2026. With those, the **iOS upload to TestFlight** job in the Phone apps workflow signs with Xcode's cloud-managed certificates (no certificate files, no fastlane match repo) and uploads a new build on every push to `main` that touches the app, or when the workflow is run by hand (Actions → Phone apps → Run workflow). The build number is the workflow run number.
+5. In App Store Connect → TestFlight, add yourself (and Oma) to an **Internal Testing** group, then install the TestFlight app on the phone to get each new build.
 
 ### Google (internal testing, then production)
 1. In the Play Console, create the app "Oma's Cookbook" (app, **free**, declarations). Free is permanent on Play: a free app can never later become paid.
