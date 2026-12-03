@@ -26,10 +26,13 @@ function fakeSession() {
 }
 
 async function settle(page) {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  // Wait for fonts and the pictures on screen (lazy pictures further down never load, so cap the wait).
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all([...document.images].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))));
+    const onScreen = [...document.images].filter((i) => i.getBoundingClientRect().top < window.innerHeight && !i.complete);
+    const loaded = Promise.all(onScreen.map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
+    await Promise.race([loaded, new Promise((r) => setTimeout(r, 15000))]);
   });
   await page.waitForTimeout(800);
 }
